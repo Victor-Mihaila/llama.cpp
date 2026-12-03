@@ -1,0 +1,54 @@
+name: minimal
+
+# On each push to the foldseek branch, rebuild the minimal branch that Foldseek includes as a git subtree in lib/ggml:
+# only ggml/ (moved to the root) and llama.cpp's license, without the backends Foldseek doesn't build.
+on:
+  push:
+    branches: [ foldseek ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  minimal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+      - name: Filter repository
+        run: |
+          pip install git-filter-repo
+          git filter-repo --refs foldseek \
+            --path ggml/ \
+            --path LICENSE \
+            --path-rename ggml/: \
+            --prune-empty always \
+            --force
+          git filter-repo --refs foldseek \
+            --invert-paths \
+            --path src/ggml-blas/ \
+            --path src/ggml-cann/ \
+            --path src/ggml-et/ \
+            --path src/ggml-hexagon/ \
+            --path src/ggml-musa/ \
+            --path src/ggml-opencl/ \
+            --path src/ggml-openvino/ \
+            --path src/ggml-rpc/ \
+            --path src/ggml-sycl/ \
+            --path src/ggml-virtgpu/ \
+            --path src/ggml-vulkan/ \
+            --path src/ggml-webgpu/ \
+            --path src/ggml-zdnn/ \
+            --path src/ggml-zendnn/ \
+            --prune-empty always \
+            --force
+      - name: Push minimal
+        uses: ad-m/github-push-action@v0.8.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: minimal
+          force: true
